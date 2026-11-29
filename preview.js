@@ -261,6 +261,7 @@ window.addEventListener("message", (event) => {
   else if (message?.type === "check" && typeof message.source === "string") check(message);
   else if (message?.type === "forget") forget();
   else if (message?.type === "camera-focus" && isFocus(message)) setFocus(message);
+  else if (message?.type === "allow-model" && typeof message.task === "string") runner?.allowModel?.(message.task);
 });
 
 // ---- the camera's focus (D-155): the editor shows the control, the camera is here
@@ -356,11 +357,13 @@ try {
     restart?.ready?.then(() => send({ type: "restarted" }),
       (error) => send({ type: "error", text: `Python did not start again: ${error?.message ?? error}` }));
   };
-  // A model's download and start (S-307): the editor shows them in its status line.
+  // A model's download and start (S-307): the editor shows them in its status line. A model the browser has not stored is not
+  // downloaded until the learner says yes (S-364, D-184 b): "asking" goes to the editor, which shows the ask over the picture
+  // and answers "allow-model".
   const onModel = (info) => send({ type: "model", ...info });
   // The camera opened or closed (D-155): the editor shows a focus control when the camera offers focus.
   const onCamera = (info) => send({ type: "camera", ...info });
-  runner = await createRunner({ canvas, baseUrl: runnerBase, reuse: true, output, onFinish, onRestart, onFile, onModel, onCamera });
+  runner = await createRunner({ canvas, baseUrl: runnerBase, reuse: true, output, onFinish, onRestart, onFile, onModel, onCamera, askModels: true });
   send({ type: "ready", info: runner.info });
   pythonReady();
   if (waiting) {

@@ -262,6 +262,7 @@ window.addEventListener("message", (event) => {
   else if (message?.type === "forget") forget();
   else if (message?.type === "camera-focus" && isFocus(message)) setFocus(message);
   else if (message?.type === "allow-model" && typeof message.task === "string") runner?.allowModel?.(message.task);
+  else if (message?.type === "serial" && typeof message.action === "string") runner?.serial?.(message);   // a USB board (S-343)
 });
 
 // ---- the camera's focus (D-155): the editor shows the control, the camera is here
@@ -363,7 +364,9 @@ try {
   const onModel = (info) => send({ type: "model", ...info });
   // The camera opened or closed (D-155): the editor shows a focus control when the camera offers focus.
   const onCamera = (info) => send({ type: "camera", ...info });
-  runner = await createRunner({ canvas, baseUrl: runnerBase, reuse: true, output, onFinish, onRestart, onFile, onModel, onCamera, askModels: true });
+  // A USB board (S-343): Web Serial needs the learner's click, so the editor opens the port and answers with `serial` messages.
+  const onSerial = (message) => send(message);
+  runner = await createRunner({ canvas, baseUrl: runnerBase, reuse: true, output, onFinish, onRestart, onFile, onModel, onCamera, askModels: true, onSerial });
   send({ type: "ready", info: runner.info });
   pythonReady();
   if (waiting) {

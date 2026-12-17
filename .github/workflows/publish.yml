@@ -1,0 +1,60 @@
+# Publishes this site, the one sketches run on, to GitHub Pages: the commit that live.json names, and nothing newer.
+# A merge to main changes nothing on live until live.json changes. There is nothing to build.
+name: Publish the runner
+
+on:
+  push:
+    branches: [main]
+    paths: [live.json]
+  workflow_dispatch:         # by hand: the release in live.json again
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out main, for live.json
+        uses: actions/checkout@v7
+        with:
+          path: main
+
+      - name: Read the release
+        id: live
+        run: |
+          jq -er '"release=\(.release // error("release"))", "run=\(.run // error("run"))"' main/live.json >> "$GITHUB_OUTPUT"
+          jq -er '.run | test("^[0-9a-f]{40}$")' main/live.json
+
+      - name: Check out the commit it names
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.live.outputs.run }}
+          path: run
+
+      - name: Write down the release
+        env:
+          RELEASE: ${{ steps.live.outputs.release }}
+        run: |
+          jq -n --arg release "$RELEASE" --arg commit "$(git -C run rev-parse HEAD)" --arg built "$(date -u +%FT%TZ)" \
+            '{release: $release, built: $built, commits: {run: {commit: $commit}}}' > run/version.json
+          rm -rf run/.git
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: run
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

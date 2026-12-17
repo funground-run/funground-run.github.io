@@ -2,8 +2,13 @@
 
 The sandboxed preview for the funground editor (D-078). The editor at <https://funground-hq.github.io/play/>
 runs a learner's sketch in an iframe from this site, which is a different origin, so a sketch from a shared link can
-never read or change anything that belongs to the website. This site is a few static files. GitHub Pages serves
-them from `main`; there is nothing to build.
+never read or change anything that belongs to the website. This site is a few static files; there is
+nothing to build.
+
+**Releases.** GitHub Pages serves the commit that `live.json` names, not `main`. A merge changes the
+[test runner](https://funground-test-run.github.io/) first. To release it, change `release` and `run` in `live.json`, and merge
+that before the website's own release (the steps are in the website's README, "Releases").
+<https://funground-run.github.io/version.json> says which commit is live.
 
 | File | What |
 |---|---|
